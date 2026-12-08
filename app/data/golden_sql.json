@@ -1,0 +1,72 @@
+[
+  {
+    "id": "gsql-01",
+    "question": "统计各大区已完成订单的总净销售额和订单数，按销售额降序排列",
+    "question_en": "Total net revenue and completed order count by region, ordered by revenue descending",
+    "tables": ["orders", "customers", "regions"],
+    "sql": "SELECT r.region_name, COUNT(DISTINCT o.order_id) AS completed_orders, ROUND(SUM(o.net_amount), 2) AS total_net_revenue FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_net_revenue DESC LIMIT 50;"
+  },
+  {
+    "id": "gsql-02",
+    "question": "查询每个商品品类的总销量和销售总额",
+    "question_en": "Total units sold and gross revenue by product category",
+    "tables": ["order_items", "products", "categories"],
+    "sql": "SELECT cat.category_name, SUM(oi.quantity) AS total_qty, ROUND(SUM(oi.subtotal), 2) AS gross_sales FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN categories cat ON p.category_id = cat.category_id GROUP BY cat.category_name ORDER BY gross_sales DESC LIMIT 50;"
+  },
+  {
+    "id": "gsql-03",
+    "question": "按支付方式统计成功支付的订单数与实付金额",
+    "question_en": "Succeeded payment count and paid amount grouped by payment method",
+    "tables": ["payments"],
+    "sql": "SELECT payment_method, COUNT(*) AS payment_count, ROUND(SUM(paid_amount), 2) AS total_paid FROM payments WHERE payment_status = 'Succeeded' GROUP BY payment_method ORDER BY total_paid DESC LIMIT 20;"
+  },
+  {
+    "id": "gsql-04",
+    "question": "统计各退款原因对应的退款单数和批准退款总金额",
+    "question_en": "Refund count and approved refund amount by refund reason",
+    "tables": ["refunds"],
+    "sql": "SELECT refund_reason, COUNT(*) AS refund_cnt, ROUND(SUM(CASE WHEN refund_status = 'Approved' THEN refund_amount ELSE 0 END), 2) AS approved_refund_amount FROM refunds GROUP BY refund_reason ORDER BY approved_refund_amount DESC LIMIT 20;"
+  },
+  {
+    "id": "gsql-05",
+    "question": "计算各营销活动的归因收入与投入产出比 ROI",
+    "question_en": "Attributed revenue and ROI by marketing campaign",
+    "tables": ["marketing_campaigns", "campaign_attributions"],
+    "sql": "SELECT mc.campaign_name, mc.channel, mc.budget, ROUND(COALESCE(SUM(ca.attributed_revenue), 0), 2) AS attributed_revenue, ROUND(COALESCE(SUM(ca.attributed_revenue), 0) / mc.budget, 4) AS roi FROM marketing_campaigns mc LEFT JOIN campaign_attributions ca ON mc.campaign_id = ca.campaign_id GROUP BY mc.campaign_id, mc.campaign_name, mc.channel, mc.budget ORDER BY attributed_revenue DESC LIMIT 50;"
+  },
+  {
+    "id": "gsql-06",
+    "question": "查询各物流承运商的发货单数、总运费以及已签收单数",
+    "question_en": "Shipment count, total shipping fee, and delivered count by carrier",
+    "tables": ["shipments"],
+    "sql": "SELECT carrier, COUNT(*) AS total_shipments, SUM(CASE WHEN ship_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_cnt, ROUND(SUM(shipping_fee), 2) AS total_fee FROM shipments GROUP BY carrier ORDER BY total_shipments DESC LIMIT 20;"
+  },
+  {
+    "id": "gsql-07",
+    "question": "统计各商家的商品毛利率和已完成订单销售额",
+    "question_en": "Merchant revenue and gross margin across products and order items",
+    "tables": ["merchants", "products", "order_items", "orders"],
+    "sql": "SELECT m.merchant_name, m.merchant_tier, ROUND(SUM(oi.subtotal), 2) AS sales_amount, ROUND(SUM(oi.subtotal - oi.quantity * p.cost_price), 2) AS gross_profit FROM merchants m JOIN products p ON m.merchant_id = p.merchant_id JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.order_status = 'Completed' GROUP BY m.merchant_id, m.merchant_name, m.merchant_tier ORDER BY sales_amount DESC LIMIT 50;"
+  },
+  {
+    "id": "gsql-08",
+    "question": "统计不同会员等级客户的平均客单价和总消费金额",
+    "question_en": "Average order value and total spend by customer membership tier",
+    "tables": ["customers", "orders"],
+    "sql": "SELECT c.membership_tier, COUNT(o.order_id) AS order_cnt, ROUND(AVG(o.net_amount), 2) AS avg_order_value, ROUND(SUM(o.net_amount), 2) AS total_spend FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.membership_tier ORDER BY total_spend DESC LIMIT 20;"
+  },
+  {
+    "id": "gsql-09",
+    "question": "按销售渠道统计月度订单量与净销售额趋势",
+    "question_en": "Monthly order volume and net revenue trend by sales channel",
+    "tables": ["orders"],
+    "sql": "SELECT SUBSTR(order_date, 1, 7) AS order_month, sales_channel, COUNT(*) AS order_cnt, ROUND(SUM(net_amount), 2) AS net_revenue FROM orders WHERE order_status != 'Cancelled' GROUP BY SUBSTR(order_date, 1, 7), sales_channel ORDER BY order_month ASC, net_revenue DESC LIMIT 100;"
+  },
+  {
+    "id": "gsql-10",
+    "question": "查询退款订单对应的客户城市、商品品类及退款原因明细",
+    "question_en": "Refunded order details with customer city, product category, and refund reason",
+    "tables": ["refunds", "orders", "customers", "order_items", "products", "categories"],
+    "sql": "SELECT o.order_no, c.city, cat.category_name, r.refund_reason, r.refund_amount, r.refund_status FROM refunds r JOIN orders o ON r.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories cat ON p.category_id = cat.category_id ORDER BY r.refund_amount DESC LIMIT 50;"
+  }
+]

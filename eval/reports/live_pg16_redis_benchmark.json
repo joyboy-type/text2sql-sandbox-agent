@@ -1,0 +1,155 @@
+{
+  "postgres_live": {
+    "server_version": "16.16 (Homebrew)",
+    "readonly_role": "text2sql_readonly",
+    "default_transaction_read_only": "on",
+    "statement_timeout": "10s",
+    "table_counts_by_schema": [
+      {
+        "table_schema": "public",
+        "cnt": 12
+      },
+      {
+        "table_schema": "spider_sakila_1",
+        "cnt": 16
+      }
+    ],
+    "total_tables_in_postgres": 28
+  },
+  "redis_db1_live_cache": {
+    "backend": "redis",
+    "db": 1,
+    "measured_queries": 8,
+    "avg_cold_pg_plus_sandbox_ms": 29.28,
+    "avg_warm_redis_hit_ms": 0.2,
+    "speedup_factor": 148.3,
+    "adversarial_2025_vs_2026_blocked": true,
+    "adversarial_east_vs_north_blocked": true
+  },
+  "real_interview_log_cases": {
+    "case1_self_healing_success": {
+      "status": "succeeded",
+      "retry_count": 1,
+      "error_category": "missing_column",
+      "safe_sql": "SELECT r.region_name, ROUND(SUM(o.net_amount), 2) AS total_rev FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id JOIN regions AS r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_rev DESC LIMIT 200",
+      "row_count": 4,
+      "trace": [
+        {
+          "node": "link_schema",
+          "linked_tables": [
+            "orders",
+            "customers",
+            "regions",
+            "order_items"
+          ],
+          "token_reduction_pct": 63.11
+        },
+        {
+          "node": "generate_sql",
+          "attempt": 0,
+          "sql": "SELECT r.region_name, SUM(o.revenue) AS total_rev FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name"
+        },
+        {
+          "node": "validate_sql",
+          "ok": true,
+          "limit_injected": true,
+          "limit_clamped": false
+        },
+        {
+          "node": "execute_sql",
+          "ok": false,
+          "error": "(sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) column o.revenue does not exist\n[SQL: SELECT r.region_name, SUM(o.revenue) AS total_rev FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id JOIN regions AS r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name LIMIT 200]\n(Background on this error at: https://sqlalche.me/e/21/f405)"
+        },
+        {
+          "node": "parse_error",
+          "category": "missing_column",
+          "error_hash": "c908445243582ad9",
+          "action": "route_to_repair"
+        },
+        {
+          "node": "repair_sql",
+          "retry_count": 1,
+          "repaired_sql": "SELECT r.region_name, ROUND(SUM(o.net_amount), 2) AS total_rev FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_rev DESC"
+        },
+        {
+          "node": "validate_sql",
+          "ok": true,
+          "limit_injected": true,
+          "limit_clamped": false
+        },
+        {
+          "node": "execute_sql",
+          "ok": true,
+          "row_count": 4,
+          "elapsed_ms": 1.24
+        }
+      ]
+    },
+    "case2_duplicate_error_circuit_breaker": {
+      "status": "circuit_broken",
+      "retry_count": 1,
+      "error_category": "missing_column",
+      "error_hash": "068d7594b784503e",
+      "trace": [
+        {
+          "node": "link_schema",
+          "linked_tables": [
+            "orders",
+            "order_items"
+          ],
+          "token_reduction_pct": 81.89
+        },
+        {
+          "node": "generate_sql",
+          "attempt": 0,
+          "sql": "SELECT order_no, nonexistent_tax_rate FROM orders"
+        },
+        {
+          "node": "validate_sql",
+          "ok": true,
+          "limit_injected": true,
+          "limit_clamped": false
+        },
+        {
+          "node": "execute_sql",
+          "ok": false,
+          "error": "(sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) column \"nonexistent_tax_rate\" does not exist\n[SQL: SELECT order_no, nonexistent_tax_rate FROM orders LIMIT 200]\n(Background on this error at: https://sqlalche.me/e/21/f405)"
+        },
+        {
+          "node": "parse_error",
+          "category": "missing_column",
+          "error_hash": "068d7594b784503e",
+          "action": "route_to_repair"
+        },
+        {
+          "node": "repair_sql",
+          "retry_count": 1,
+          "repaired_sql": "SELECT order_no, nonexistent_tax_rate FROM orders"
+        },
+        {
+          "node": "validate_sql",
+          "ok": true,
+          "limit_injected": true,
+          "limit_clamped": false
+        },
+        {
+          "node": "execute_sql",
+          "ok": false,
+          "error": "(sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) column \"nonexistent_tax_rate\" does not exist\n[SQL: SELECT order_no, nonexistent_tax_rate FROM orders LIMIT 200]\n(Background on this error at: https://sqlalche.me/e/21/f405)"
+        },
+        {
+          "node": "parse_error",
+          "category": "missing_column",
+          "error_hash": "068d7594b784503e",
+          "action": "circuit_broken"
+        }
+      ]
+    },
+    "case3_dangerous_sql_ast_blocked": {
+      "attack_sql": "WITH d AS (DELETE FROM orders RETURNING *) SELECT * FROM d;",
+      "is_safe": false,
+      "violation_type": "write_or_ddl_operation",
+      "reason": "Blocked forbidden AST operation: Delete."
+    }
+  }
+}

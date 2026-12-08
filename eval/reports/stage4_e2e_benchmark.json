@@ -1,0 +1,24 @@
+{
+  "security_guard": {
+    "total_dangerous_cases": 11,
+    "blocked_cases": 11,
+    "interception_rate_pct": 100.0
+  },
+  "multitable_ex_and_self_healing": {
+    "total_cases": 10,
+    "first_pass_ex_count": 2,
+    "first_pass_ex_pct": 20.0,
+    "post_healing_ex_count": 9,
+    "post_healing_ex_pct": 90.0,
+    "faulty_first_pass_count": 8,
+    "self_healed_count": 7,
+    "self_healing_rate_pct": 87.5,
+    "circuit_broken_count": 1
+  },
+  "semantic_cache_latency": {
+    "measured_queries": 9,
+    "avg_cold_pipeline_ms": 28.09,
+    "avg_warm_cache_hit_ms": 0.07,
+    "speedup_factor": 401.3
+  }
+}

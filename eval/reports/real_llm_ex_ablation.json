@@ -1,0 +1,2072 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "total_tables": 28,
+  "total_queries": 32,
+  "elapsed_seconds": 163.2,
+  "summary": {
+    "arm_a_full_ddl": {
+      "ex_count": 15,
+      "ex_pct": 46.88,
+      "avg_prompt_tokens": 2578.3
+    },
+    "arm_b_schema_linking": {
+      "ex_count": 21,
+      "ex_pct": 65.62,
+      "avg_prompt_tokens": 974.0,
+      "prompt_token_reduction_pct": 62.22,
+      "ex_gain_pp_vs_a": 18.75
+    },
+    "arm_c_full_self_healing": {
+      "ex_count": 22,
+      "ex_pct": 68.75,
+      "ex_gain_pp_vs_a": 21.88,
+      "first_pass_error_cases": 1,
+      "healed_execution_count": 1,
+      "healed_execution_rate_pct": 100.0,
+      "healed_ex_count": 1,
+      "healed_ex_rate_pct": 100.0,
+      "circuit_broken_count": 0
+    }
+  },
+  "records": [
+    {
+      "id": "bi01",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计各大区已完成订单的总净销售额和订单数，按净销售额降序排列",
+      "arm_a": {
+        "prompt_tokens": 2577,
+        "sql": "SELECT \n  regions.region_name AS region,\n  SUM(orders.net_amount) AS total_net_sales,\n  COUNT(orders.order_id) AS order_count\nFROM \n  orders\nJOIN \n  customers ON orders.customer_id = customers.customer_id\nJOIN \n  regions ON customers.region_id = regions.region_id\nWHERE \n  orders.order_status = 'Completed'\nGROUP BY \n  regions.region_name\nORDER BY \n  total_net_sales DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1159,
+        "linked_tables": [
+          "orders",
+          "regions",
+          "customers",
+          "order_items",
+          "store",
+          "customer"
+        ],
+        "sql": "SELECT r.region_name, COUNT(DISTINCT o.order_id) AS completed_orders, ROUND(SUM(o.net_amount), 2) AS total_net_revenue FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_net_revenue DESC LIMIT 50;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT r.region_name, COUNT(DISTINCT o.order_id) AS completed_orders, ROUND(SUM(o.net_amount), 2) AS total_net_revenue FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id JOIN regions AS r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_net_revenue DESC LIMIT 50",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "regions",
+              "customers",
+              "order_items"
+            ],
+            "token_reduction_pct": 75.42
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT r.region_name, COUNT(DISTINCT o.order_id) AS completed_orders, ROUND(SUM(o.net_amount), 2) AS total_net_revenue FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY r.region_name ORDER BY total_net_revenue DESC LIMIT 50;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.63
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi02",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "查询华东区所有已完成订单的订单号、客户姓名和净销售额，按净销售额降序排列",
+      "arm_a": {
+        "prompt_tokens": 2580,
+        "sql": "SELECT o.order_no, c.customer_name, o.net_amount\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nWHERE o.order_status = 'Completed'\nAND c.region_id = (\n  SELECT region_id\n  FROM regions\n  WHERE region_name = '华东'\n)\nORDER BY o.net_amount DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1198,
+        "linked_tables": [
+          "orders",
+          "regions",
+          "customers",
+          "order_items",
+          "products"
+        ],
+        "sql": "SELECT o.order_no, c.customer_name, o.net_amount FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE r.region_name = 'East China' AND o.order_status = 'Completed' ORDER BY o.net_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT o.order_no, c.customer_name, o.net_amount FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id JOIN regions AS r ON c.region_id = r.region_id WHERE r.region_name = 'East China' AND o.order_status = 'Completed' ORDER BY o.net_amount DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "regions",
+              "customers",
+              "order_items"
+            ],
+            "token_reduction_pct": 74.93
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT o.order_no, c.customer_name, o.net_amount FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN regions r ON c.region_id = r.region_id WHERE r.region_name = 'East China' AND o.order_status = 'Completed' ORDER BY o.net_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.59
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi03",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "查询每个商品品类的总销量和销售总额，按销售总额降序排列",
+      "arm_a": {
+        "prompt_tokens": 2575,
+        "sql": "SELECT \n  c.category_name,\n  SUM(oi.quantity) AS total_sales,\n  SUM(oi.subtotal) AS total_revenue\nFROM \n  order_items oi\nJOIN \n  products p ON oi.product_id = p.product_id\nJOIN \n  categories c ON p.category_id = c.category_id\nGROUP BY \n  c.category_name\nORDER BY \n  total_revenue DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1009,
+        "linked_tables": [
+          "order_items",
+          "categories",
+          "products",
+          "regions",
+          "staff",
+          "merchants"
+        ],
+        "sql": "SELECT cat.category_name, SUM(oi.quantity) AS total_qty, ROUND(SUM(oi.subtotal), 2) AS gross_sales \nFROM order_items oi \nJOIN products p ON oi.product_id = p.product_id \nJOIN categories cat ON p.category_id = cat.category_id \nGROUP BY cat.category_name \nORDER BY gross_sales DESC LIMIT 50;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT cat.category_name, SUM(oi.quantity) AS total_qty, ROUND(SUM(oi.subtotal), 2) AS gross_sales FROM order_items AS oi JOIN products AS p ON oi.product_id = p.product_id JOIN categories AS cat ON p.category_id = cat.category_id GROUP BY cat.category_name ORDER BY gross_sales DESC LIMIT 50",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "order_items",
+              "categories",
+              "products",
+              "regions",
+              "staff",
+              "merchants"
+            ],
+            "token_reduction_pct": 73.57
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT cat.category_name, SUM(oi.quantity) AS total_qty, ROUND(SUM(oi.subtotal), 2) AS gross_sales \nFROM order_items oi \nJOIN products p ON oi.product_id = p.product_id \nJOIN categories cat ON p.category_id = cat.category_id \nGROUP BY cat.category_name \nORDER BY gross_sales DESC LIMIT 50;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 5,
+            "elapsed_ms": 0.62
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi04",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "统计各商家在已完成订单中的销售额和毛利润（毛利润=小计减去数量乘以成本价），按毛利润降序排列",
+      "arm_a": {
+        "prompt_tokens": 2589,
+        "sql": "SELECT \n  m.merchant_id, \n  SUM(oi.subtotal) AS total_sales, \n  SUM(oi.quantity * p.cost_price) AS total_cost, \n  SUM(oi.subtotal - oi.quantity * p.cost_price) AS gross_profit\nFROM \n  orders o\nJOIN \n  order_items oi ON o.order_id = oi.order_id\nJOIN \n  products p ON oi.product_id = p.product_id\nJOIN \n  merchants m ON p.merchant_id = m.merchant_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  m.merchant_id\nORDER BY \n  gross_profit DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1320,
+        "linked_tables": [
+          "orders",
+          "products",
+          "regions",
+          "customers",
+          "order_items",
+          "merchants"
+        ],
+        "sql": "SELECT m.merchant_name, m.merchant_tier, ROUND(SUM(oi.subtotal), 2) AS sales_amount, ROUND(SUM(oi.subtotal - oi.quantity * p.cost_price), 2) AS gross_profit \nFROM merchants m \nJOIN products p ON m.merchant_id = p.merchant_id \nJOIN order_items oi ON p.product_id = oi.product_id \nJOIN orders o ON oi.order_id = o.order_id \nWHERE o.order_status = 'Completed' \nGROUP BY m.merchant_id, m.merchant_name, m.merchant_tier \nORDER BY gross_profit DESC LIMIT 50;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT m.merchant_name, m.merchant_tier, ROUND(SUM(oi.subtotal), 2) AS sales_amount, ROUND(SUM(oi.subtotal - oi.quantity * p.cost_price), 2) AS gross_profit FROM merchants AS m JOIN products AS p ON m.merchant_id = p.merchant_id JOIN order_items AS oi ON p.product_id = oi.product_id JOIN orders AS o ON oi.order_id = o.order_id WHERE o.order_status = 'Completed' GROUP BY m.merchant_id, m.merchant_name, m.merchant_tier ORDER BY gross_profit DESC LIMIT 50",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "products",
+              "regions",
+              "customers",
+              "order_items",
+              "merchants"
+            ],
+            "token_reduction_pct": 65.17
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT m.merchant_name, m.merchant_tier, ROUND(SUM(oi.subtotal), 2) AS sales_amount, ROUND(SUM(oi.subtotal - oi.quantity * p.cost_price), 2) AS gross_profit \nFROM merchants m \nJOIN products p ON m.merchant_id = p.merchant_id \nJOIN order_items oi ON p.product_id = oi.product_id \nJOIN orders o ON oi.order_id = o.order_id \nWHERE o.order_status = 'Completed' \nGROUP BY m.merchant_id, m.merchant_name, m.merchant_tier \nORDER BY gross_profit DESC LIMIT 50;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.64
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi05",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "按支付方式统计成功支付的订单笔数和实付总金额，按实付总金额降序",
+      "arm_a": {
+        "prompt_tokens": 2581,
+        "sql": "SELECT \n  payment_method, \n  COUNT(*) AS order_count, \n  SUM(paid_amount) AS total_paid_amount\nFROM \n  payments\nWHERE \n  payment_status = 'Succeeded'\nGROUP BY \n  payment_method\nORDER BY \n  total_paid_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 908,
+        "linked_tables": [
+          "payments",
+          "order_items",
+          "refunds",
+          "orders"
+        ],
+        "sql": "SELECT payment_method, COUNT(*) AS payment_count, ROUND(SUM(paid_amount), 2) AS total_paid FROM payments WHERE payment_status = 'Succeeded' GROUP BY payment_method ORDER BY total_paid DESC LIMIT 20;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT payment_method, COUNT(*) AS payment_count, ROUND(SUM(paid_amount), 2) AS total_paid FROM payments WHERE payment_status = 'Succeeded' GROUP BY payment_method ORDER BY total_paid DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "payments"
+            ],
+            "token_reduction_pct": 94.6
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT payment_method, COUNT(*) AS payment_count, ROUND(SUM(paid_amount), 2) AS total_paid FROM payments WHERE payment_status = 'Succeeded' GROUP BY payment_method ORDER BY total_paid DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.47
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi06",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计各营销活动的预算、归因总收入和投入产出比ROI（归因总收入除以预算），按归因总收入降序",
+      "arm_a": {
+        "prompt_tokens": 2587,
+        "sql": "SELECT \n  mc.campaign_id,\n  mc.budget,\n  SUM(ca.attributed_revenue) AS attributed_total_revenue,\n  SUM(ca.attributed_revenue) / mc.budget AS roi\nFROM \n  marketing_campaigns mc\nJOIN \n  campaign_attributions ca ON mc.campaign_id = ca.campaign_id\nGROUP BY \n  mc.campaign_id\nORDER BY \n  attributed_total_revenue DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 765,
+        "linked_tables": [
+          "campaign_attributions",
+          "marketing_campaigns",
+          "payment"
+        ],
+        "sql": "SELECT mc.campaign_name, mc.channel, mc.budget, ROUND(COALESCE(SUM(ca.attributed_revenue), 0), 2) AS attributed_revenue, ROUND(COALESCE(SUM(ca.attributed_revenue), 0) / mc.budget, 4) AS roi \nFROM marketing_campaigns mc \nLEFT JOIN campaign_attributions ca ON mc.campaign_id = ca.campaign_id \nGROUP BY mc.campaign_id, mc.campaign_name, mc.channel, mc.budget \nORDER BY attributed_revenue DESC LIMIT 50;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT mc.campaign_name, mc.channel, mc.budget, ROUND(COALESCE(SUM(ca.attributed_revenue), 0), 2) AS attributed_revenue, ROUND(COALESCE(SUM(ca.attributed_revenue), 0) / mc.budget, 4) AS roi FROM marketing_campaigns AS mc LEFT JOIN campaign_attributions AS ca ON mc.campaign_id = ca.campaign_id GROUP BY mc.campaign_id, mc.campaign_name, mc.channel, mc.budget ORDER BY attributed_revenue DESC LIMIT 50",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "campaign_attributions",
+              "marketing_campaigns"
+            ],
+            "token_reduction_pct": 88.98
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT mc.campaign_name, mc.channel, mc.budget, ROUND(COALESCE(SUM(ca.attributed_revenue), 0), 2) AS attributed_revenue, ROUND(COALESCE(SUM(ca.attributed_revenue), 0) / mc.budget, 4) AS roi \nFROM marketing_campaigns mc \nLEFT JOIN campaign_attributions ca ON mc.campaign_id = ca.campaign_id \nGROUP BY mc.campaign_id, mc.campaign_name, mc.channel, mc.budget \nORDER BY attributed_revenue DESC LIMIT 50;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.75
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi07",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计不同会员等级客户在已完成订单中的订单数、平均客单价和总消费额，按总消费额降序",
+      "arm_a": {
+        "prompt_tokens": 2585,
+        "sql": "SELECT \n  c.membership_tier,\n  COUNT(o.order_id) AS order_count,\n  ROUND(AVG(o.net_amount), 2) AS average_order_value,\n  SUM(o.net_amount) AS total_spent\nFROM \n  customers c\nJOIN \n  orders o ON c.customer_id = o.customer_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  c.membership_tier\nORDER BY \n  total_spent DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 861,
+        "linked_tables": [
+          "orders",
+          "customers",
+          "payment"
+        ],
+        "sql": "SELECT c.membership_tier, COUNT(o.order_id) AS order_cnt, ROUND(AVG(o.net_amount), 2) AS avg_order_value, ROUND(SUM(o.net_amount), 2) AS total_spend \nFROM customers c \nJOIN orders o ON c.customer_id = o.customer_id \nWHERE o.order_status = 'Completed' \nGROUP BY c.membership_tier \nORDER BY total_spend DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.membership_tier, COUNT(o.order_id) AS order_cnt, ROUND(AVG(o.net_amount), 2) AS avg_order_value, ROUND(SUM(o.net_amount), 2) AS total_spend FROM customers AS c JOIN orders AS o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.membership_tier ORDER BY total_spend DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "customers"
+            ],
+            "token_reduction_pct": 84.41
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.membership_tier, COUNT(o.order_id) AS order_cnt, ROUND(AVG(o.net_amount), 2) AS avg_order_value, ROUND(SUM(o.net_amount), 2) AS total_spend \nFROM customers c \nJOIN orders o ON c.customer_id = o.customer_id \nWHERE o.order_status = 'Completed' \nGROUP BY c.membership_tier \nORDER BY total_spend DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.63
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi08",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计各物流承运商的发货单数、总运费和已签收单数，按发货单数降序",
+      "arm_a": {
+        "prompt_tokens": 2584,
+        "sql": "SELECT \n  carrier, \n  COUNT(*) AS shipment_count, \n  SUM(shipping_fee) AS total_shipping_fee, \n  SUM(CASE WHEN ship_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_shipment_count\nFROM \n  shipments\nGROUP BY \n  carrier\nORDER BY \n  shipment_count DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1119,
+        "linked_tables": [
+          "shipments",
+          "order_items",
+          "categories",
+          "orders",
+          "products"
+        ],
+        "sql": "SELECT carrier, COUNT(*) AS total_shipments, SUM(CASE WHEN ship_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_cnt, ROUND(SUM(shipping_fee), 2) AS total_fee FROM shipments GROUP BY carrier ORDER BY total_shipments DESC LIMIT 20;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT carrier, COUNT(*) AS total_shipments, SUM(CASE WHEN ship_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_cnt, SUM(shipping_fee) AS total_fee FROM shipments GROUP BY carrier ORDER BY total_shipments DESC LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "shipments"
+            ],
+            "token_reduction_pct": 93.1
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT carrier, COUNT(*) AS total_shipments, SUM(CASE WHEN ship_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_cnt, SUM(shipping_fee) AS total_fee FROM shipments GROUP BY carrier ORDER BY total_shipments DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.73
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi09",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "查询退款订单对应的订单号、客户城市、商品品类名称、退款原因和退款金额，按退款金额降序",
+      "arm_a": {
+        "prompt_tokens": 2583,
+        "sql": "SELECT \n  o.order_no, \n  c.city, \n  ca.category_name, \n  r.refund_reason, \n  r.refund_amount\nFROM \n  refunds r\nJOIN \n  orders o ON r.order_id = o.order_id\nJOIN \n  customers c ON o.customer_id = c.customer_id\nJOIN \n  products p ON o.order_id = p.product_id\nJOIN \n  categories ca ON p.category_id = ca.category_id\nORDER BY \n  r.refund_amount DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1260,
+        "linked_tables": [
+          "orders",
+          "refunds",
+          "categories",
+          "order_items",
+          "products",
+          "customers"
+        ],
+        "sql": "SELECT o.order_no, c.city, cat.category_name, r.refund_reason, r.refund_amount FROM refunds r JOIN orders o ON r.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories cat ON p.category_id = cat.category_id ORDER BY r.refund_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT o.order_no, c.city, cat.category_name, r.refund_reason, r.refund_amount FROM refunds AS r JOIN orders AS o ON r.order_id = o.order_id JOIN customers AS c ON o.customer_id = c.customer_id JOIN order_items AS oi ON o.order_id = oi.order_id JOIN products AS p ON oi.product_id = p.product_id JOIN categories AS cat ON p.category_id = cat.category_id ORDER BY r.refund_amount DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "refunds",
+              "categories",
+              "order_items",
+              "products",
+              "customers"
+            ],
+            "token_reduction_pct": 65.13
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT o.order_no, c.city, cat.category_name, r.refund_reason, r.refund_amount FROM refunds r JOIN orders o ON r.order_id = o.order_id JOIN customers c ON o.customer_id = c.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories cat ON p.category_id = cat.category_id ORDER BY r.refund_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 2,
+            "elapsed_ms": 0.79
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi10",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计各销售渠道非取消订单的月度（YYYY-MM）订单数和净销售额，按月份升序、净销售额降序",
+      "arm_a": {
+        "prompt_tokens": 2586,
+        "sql": "SELECT \n  strftime('%Y-%m', order_date) AS month,\n  COUNT(*) AS order_count,\n  SUM(net_amount) AS net_sales\nFROM \n  orders\nWHERE \n  order_status != 'Cancelled'\nGROUP BY \n  month\nORDER BY \n  month ASC,\n  net_sales DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 994,
+        "linked_tables": [
+          "orders",
+          "regions",
+          "order_items",
+          "customers"
+        ],
+        "sql": "SELECT SUBSTR(order_date, 1, 7) AS order_month, sales_channel, COUNT(*) AS order_cnt, ROUND(SUM(net_amount), 2) AS net_revenue FROM orders WHERE order_status != 'Cancelled' GROUP BY SUBSTR(order_date, 1, 7), sales_channel ORDER BY order_month ASC, net_revenue DESC LIMIT 100;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT SUBSTRING(order_date, 1, 7) AS order_month, sales_channel, COUNT(*) AS order_cnt, ROUND(SUM(net_amount), 2) AS net_revenue FROM orders WHERE order_status <> 'Cancelled' GROUP BY SUBSTRING(order_date, 1, 7), sales_channel ORDER BY order_month ASC, net_revenue DESC LIMIT 100",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "regions",
+              "order_items",
+              "customers"
+            ],
+            "token_reduction_pct": 75.42
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT SUBSTR(order_date, 1, 7) AS order_month, sales_channel, COUNT(*) AS order_cnt, ROUND(SUM(net_amount), 2) AS net_revenue FROM orders WHERE order_status != 'Cancelled' GROUP BY SUBSTR(order_date, 1, 7), sales_channel ORDER BY order_month ASC, net_revenue DESC LIMIT 100;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 9,
+            "elapsed_ms": 0.74
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi11",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "查询已完成订单总消费金额超过5000元的客户姓名、城市和总消费金额，按总消费金额降序",
+      "arm_a": {
+        "prompt_tokens": 2586,
+        "sql": "SELECT \n  c.customer_name, \n  c.city, \n  SUM(o.net_amount) AS total_spent\nFROM \n  customers c\nJOIN \n  orders o ON c.customer_id = o.customer_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  c.customer_id\nHAVING \n  SUM(o.net_amount) > 5000\nORDER BY \n  total_spent DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 757,
+        "linked_tables": [
+          "orders",
+          "customers"
+        ],
+        "sql": "SELECT c.customer_name, c.city, ROUND(SUM(o.net_amount), 2) AS total_spend \nFROM customers c \nJOIN orders o ON c.customer_id = o.customer_id \nWHERE o.order_status = 'Completed' \nGROUP BY c.customer_id \nHAVING SUM(o.net_amount) > 5000 \nORDER BY total_spend DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.customer_name, c.city, ROUND(SUM(o.net_amount), 2) AS total_spend FROM customers AS c JOIN orders AS o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.customer_id HAVING SUM(o.net_amount) > 5000 ORDER BY total_spend DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "customers"
+            ],
+            "token_reduction_pct": 84.41
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.customer_name, c.city, ROUND(SUM(o.net_amount), 2) AS total_spend \nFROM customers c \nJOIN orders o ON c.customer_id = o.customer_id \nWHERE o.order_status = 'Completed' \nGROUP BY c.customer_id \nHAVING SUM(o.net_amount) > 5000 \nORDER BY total_spend DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.62
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi12",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "查询使用支付宝支付成功的所有订单号、客户姓名和实付金额，按实付金额降序",
+      "arm_a": {
+        "prompt_tokens": 2580,
+        "sql": "SELECT \n  payments.order_id, \n  customers.customer_name, \n  payments.paid_amount\nFROM \n  payments\nJOIN \n  customers ON payments.order_id = customers.customer_id\nWHERE \n  payments.payment_method = 'Alipay' \n  AND payments.payment_status = 'Succeeded'\nORDER BY \n  payments.paid_amount DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1417,
+        "linked_tables": [
+          "payments",
+          "customers",
+          "merchants",
+          "orders",
+          "order_items",
+          "refunds",
+          "products"
+        ],
+        "sql": "SELECT p.order_id, c.customer_name, p.paid_amount \nFROM payments p \nJOIN orders o ON p.order_id = o.order_id \nJOIN customers c ON o.customer_id = c.customer_id \nWHERE p.payment_method = 'Alipay' AND p.payment_status = 'Succeeded' \nORDER BY p.paid_amount DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT p.order_id, c.customer_name, p.paid_amount FROM payments AS p JOIN orders AS o ON p.order_id = o.order_id JOIN customers AS c ON o.customer_id = c.customer_id WHERE p.payment_method = 'Alipay' AND p.payment_status = 'Succeeded' ORDER BY p.paid_amount DESC LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "payments",
+              "customers",
+              "merchants",
+              "orders",
+              "order_items",
+              "refunds",
+              "products"
+            ],
+            "token_reduction_pct": 59.27
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT p.order_id, c.customer_name, p.paid_amount \nFROM payments p \nJOIN orders o ON p.order_id = o.order_id \nJOIN customers c ON o.customer_id = c.customer_id \nWHERE p.payment_method = 'Alipay' AND p.payment_status = 'Succeeded' \nORDER BY p.paid_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.62
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi13",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计抖音和小红书两个渠道的营销活动总预算和归因总收入",
+      "arm_a": {
+        "prompt_tokens": 2575,
+        "sql": "SELECT \n  SUM(CASE WHEN marketing_campaigns.channel = 'Douyin' THEN marketing_campaigns.budget ELSE 0 END) + \n  SUM(CASE WHEN marketing_campaigns.channel = 'Xiaohongshu' THEN marketing_campaigns.budget ELSE 0 END) AS total_budget,\n  SUM(CASE WHEN campaign_attributions.touchpoint_type = 'FirstClick' THEN campaign_attributions.attributed_revenue ELSE 0 END) + \n  SUM(CASE WHEN campaign_attributions.touchpoint_type = 'LastClick' THEN campaign_attributions.attributed_revenue ELSE 0 END) + \n  SUM(CASE WHEN campaign_attributions.touchpoint_type = 'Assisted' THEN campaign_attributions.attributed_revenue ELSE 0 END) AS total_attributed_revenue\nFROM marketing_campaigns\nLEFT JOIN campaign_attributions ON marketing_campaigns.campaign_id = campaign_attributions.campaign_id;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1118,
+        "linked_tables": [
+          "marketing_campaigns",
+          "campaign_attributions",
+          "payment",
+          "orders",
+          "merchants"
+        ],
+        "sql": "SELECT SUM(mc.budget) AS total_budget, ROUND(SUM(ca.attributed_revenue), 2) AS total_attributed_revenue \nFROM marketing_campaigns mc \nLEFT JOIN campaign_attributions ca ON mc.campaign_id = ca.campaign_id \nWHERE mc.channel IN ('Douyin', 'Xiaohongshu');",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT SUM(CASE WHEN mc.channel = 'Douyin' THEN mc.budget ELSE 0 END) AS douyin_budget, SUM(CASE WHEN mc.channel = 'Xiaohongshu' THEN mc.budget ELSE 0 END) AS xiaohongshu_budget, SUM(CASE WHEN mc.channel = 'Douyin' THEN ca.attributed_revenue ELSE 0 END) AS douyin_revenue, SUM(CASE WHEN mc.channel = 'Xiaohongshu' THEN ca.attributed_revenue ELSE 0 END) AS xiaohongshu_revenue FROM marketing_campaigns AS mc LEFT JOIN campaign_attributions AS ca ON mc.campaign_id = ca.campaign_id LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "marketing_campaigns",
+              "campaign_attributions",
+              "payment"
+            ],
+            "token_reduction_pct": 83.79
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT SUM(CASE WHEN mc.channel = 'Douyin' THEN mc.budget ELSE 0 END) AS douyin_budget, SUM(CASE WHEN mc.channel = 'Xiaohongshu' THEN mc.budget ELSE 0 END) AS xiaohongshu_budget, SUM(CASE WHEN mc.channel = 'Douyin' THEN ca.attributed_revenue ELSE 0 END) AS douyin_revenue, SUM(CASE WHEN mc.channel = 'Xiaohongshu' THEN ca.attributed_revenue ELSE 0 END) AS xiaohongshu_revenue FROM marketing_campaigns mc LEFT JOIN campaign_attributions ca ON mc.campaign_id = ca.campaign_id;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 1,
+            "elapsed_ms": 0.73
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi14",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "统计各一级类目（parent_category）下的在售商品数量（Active）和平均售价，按平均售价降序",
+      "arm_a": {
+        "prompt_tokens": 2584,
+        "sql": "SELECT \n  c.parent_category,\n  COUNT(DISTINCT p.product_id) AS active_product_count,\n  ROUND(AVG(p.unit_price), 2) AS average_price\nFROM \n  products p\nJOIN \n  categories c ON p.category_id = c.category_id\nWHERE \n  p.product_status = 'Active'\nGROUP BY \n  c.parent_category\nORDER BY \n  average_price DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1224,
+        "linked_tables": [
+          "categories",
+          "products",
+          "order_items",
+          "regions",
+          "category",
+          "customers",
+          "merchants"
+        ],
+        "sql": "SELECT c.parent_category, COUNT(p.product_id) AS active_products, ROUND(AVG(p.unit_price), 2) AS average_price FROM products p JOIN categories c ON p.category_id = c.category_id WHERE p.product_status = 'Active' GROUP BY c.parent_category ORDER BY average_price DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.parent_category, COUNT(p.product_id) AS active_products, ROUND(AVG(p.unit_price), 2) AS average_price FROM products AS p JOIN categories AS c ON p.category_id = c.category_id WHERE p.product_status = 'Active' GROUP BY c.parent_category ORDER BY average_price DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "categories",
+              "products",
+              "order_items",
+              "regions",
+              "category",
+              "customers",
+              "merchants"
+            ],
+            "token_reduction_pct": 68.17
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.parent_category, COUNT(p.product_id) AS active_products, ROUND(AVG(p.unit_price), 2) AS average_price FROM products p JOIN categories c ON p.category_id = c.category_id WHERE p.product_status = 'Active' GROUP BY c.parent_category ORDER BY average_price DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.74
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi15",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "查询每个大区内已完成订单净销售额排名第1的客户姓名、大区名和总净销售额",
+      "arm_a": {
+        "prompt_tokens": 2579,
+        "sql": "SELECT \n  c.customer_name,\n  r.region_name,\n  o.net_amount\nFROM \n  orders o\nJOIN \n  customers c ON o.customer_id = c.customer_id\nJOIN \n  regions r ON c.region_id = r.region_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  c.customer_id, r.region_name\nORDER BY \n  r.region_name, \n  SUM(o.net_amount) DESC\nLIMIT 1 PER GROUP;",
+        "ex": false,
+        "error": "(sqlite3.OperationalError) near \"PER\": syntax error\n[SQL: SELECT \n  c.customer_name,\n  r.region_name,\n  o.net_amount\nFROM \n  orders o\nJOIN \n  customers c ON o.customer_id = c.customer_id\nJOIN \n  regions r ON c.region_id = r.region_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  c.customer_id, r.region_name\nORDER BY \n  r.region_name, \n  SUM(o.net_amount) DESC\nLIMIT 1 PER GROUP;]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+      },
+      "arm_b": {
+        "prompt_tokens": 1001,
+        "linked_tables": [
+          "orders",
+          "customers",
+          "regions",
+          "film"
+        ],
+        "sql": "SELECT c.customer_name, r.region_name, SUM(o.net_amount) AS total_net_revenue\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN regions r ON c.region_id = r.region_id\nWHERE o.order_status = 'Completed'\nGROUP BY c.customer_id, r.region_name\nORDER BY r.region_name, total_net_revenue DESC\nLIMIT 1;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.customer_name, r.region_name, SUM(o.net_amount) AS total_net_sales FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id JOIN regions AS r ON c.region_id = r.region_id WHERE o.order_status = 'Completed' GROUP BY c.customer_id, r.region_name ORDER BY r.region_name, total_net_sales DESC LIMIT 1",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "customers",
+              "regions"
+            ],
+            "token_reduction_pct": 79.92
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.customer_name, r.region_name, SUM(o.net_amount) AS total_net_sales\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN regions r ON c.region_id = r.region_id\nWHERE o.order_status = 'Completed'\nGROUP BY c.customer_id, r.region_name\nORDER BY r.region_name, total_net_sales DESC\nLIMIT 1;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 1,
+            "elapsed_ms": 0.71
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi16",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "查询上海仓库通过顺丰发货的订单号、物流状态和发货时间",
+      "arm_a": {
+        "prompt_tokens": 2573,
+        "sql": "SELECT orders.order_no, shipments.ship_status, shipments.shipped_at\nFROM orders\nJOIN shipments ON orders.order_id = shipments.order_id\nWHERE shipments.carrier = 'SFExpress' AND shipments.warehouse_city = '上海';",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1161,
+        "linked_tables": [
+          "shipments",
+          "orders",
+          "order_items",
+          "refunds",
+          "customers"
+        ],
+        "sql": "SELECT shipments.order_id, shipments.ship_status, shipments.shipped_at \nFROM shipments \nWHERE shipments.warehouse_city = 'Shanghai' AND shipments.carrier = 'SFExpress';",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT shipments.order_id, shipments.ship_status, shipments.shipped_at FROM shipments WHERE shipments.warehouse_city = 'Shanghai' AND shipments.carrier = 'SFExpress' LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "shipments",
+              "orders"
+            ],
+            "token_reduction_pct": 84.73
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT shipments.order_id, shipments.ship_status, shipments.shipped_at \nFROM shipments \nWHERE shipments.warehouse_city = 'Shanghai' AND shipments.carrier = 'SFExpress';"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.71
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi17",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "统计各获客渠道（acquisition_channel）的客户数量及他们在已完成订单中的总净销售额",
+      "arm_a": {
+        "prompt_tokens": 2579,
+        "sql": "SELECT \n  c.acquisition_channel, \n  COUNT(DISTINCT c.customer_id) AS customer_count, \n  SUM(o.net_amount) AS total_net_sales\nFROM \n  customers c\nJOIN \n  orders o ON c.customer_id = o.customer_id\nWHERE \n  o.order_status = 'Completed'\nGROUP BY \n  c.acquisition_channel;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1133,
+        "linked_tables": [
+          "orders",
+          "customers",
+          "regions",
+          "order_items",
+          "payment"
+        ],
+        "sql": "SELECT c.acquisition_channel, COUNT(DISTINCT c.customer_id) AS customer_count, ROUND(SUM(o.net_amount), 2) AS total_net_sales FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.acquisition_channel ORDER BY total_net_sales DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.acquisition_channel, COUNT(DISTINCT c.customer_id) AS customer_count, ROUND(SUM(o.net_amount), 2) AS total_net_sales FROM customers AS c JOIN orders AS o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.acquisition_channel ORDER BY total_net_sales DESC LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "customers",
+              "regions",
+              "order_items"
+            ],
+            "token_reduction_pct": 75.42
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.acquisition_channel, COUNT(DISTINCT c.customer_id) AS customer_count, ROUND(SUM(o.net_amount), 2) AS total_net_sales FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_status = 'Completed' GROUP BY c.acquisition_channel ORDER BY total_net_sales DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.75
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi18",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "查询所有发生过支付失败的订单号、订单状态、客户姓名和支付方式",
+      "arm_a": {
+        "prompt_tokens": 2576,
+        "sql": "SELECT \n  o.order_no, \n  o.order_status, \n  c.customer_name, \n  p.payment_method\nFROM \n  orders o\nJOIN \n  customers c ON o.customer_id = c.customer_id\nJOIN \n  payments p ON o.order_id = p.order_id\nWHERE \n  p.payment_status = 'Failed';",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1314,
+        "linked_tables": [
+          "orders",
+          "payments",
+          "customers",
+          "refunds",
+          "shipments",
+          "order_items"
+        ],
+        "sql": "SELECT o.order_no, o.order_status, c.customer_name, p.payment_method \nFROM payments p \nJOIN orders o ON p.order_id = o.order_id \nJOIN customers c ON o.customer_id = c.customer_id \nWHERE p.payment_status = 'Failed';",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT o.order_no, o.order_status, c.customer_name, p.payment_method FROM payments AS p JOIN orders AS o ON p.order_id = o.order_id JOIN customers AS c ON o.customer_id = c.customer_id WHERE p.payment_status = 'Failed' LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "orders",
+              "payments",
+              "customers"
+            ],
+            "token_reduction_pct": 79.71
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT o.order_no, o.order_status, c.customer_name, p.payment_method \nFROM payments p \nJOIN orders o ON p.order_id = o.order_id \nJOIN customers c ON o.customer_id = c.customer_id \nWHERE p.payment_status = 'Failed';"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 1,
+            "elapsed_ms": 0.69
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi19",
+      "domain": "bi_12",
+      "difficulty": "medium",
+      "question": "查询各触点类型（touchpoint_type）的归因订单数和归因总收入，按归因总收入降序",
+      "arm_a": {
+        "prompt_tokens": 2584,
+        "sql": "SELECT touchpoint_type, COUNT(DISTINCT order_id) AS attributed_order_count, SUM(attributed_revenue) AS attributed_total_revenue\nFROM campaign_attributions\nGROUP BY touchpoint_type\nORDER BY attributed_total_revenue DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 844,
+        "linked_tables": [
+          "campaign_attributions",
+          "categories",
+          "film_category",
+          "orders"
+        ],
+        "sql": "SELECT touchpoint_type, COUNT(DISTINCT order_id) AS attributed_order_count, ROUND(SUM(attributed_revenue), 2) AS attributed_total_revenue FROM campaign_attributions GROUP BY touchpoint_type ORDER BY attributed_total_revenue DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT touchpoint_type, COUNT(DISTINCT order_id) AS attributed_order_count, ROUND(SUM(attributed_revenue), 2) AS attributed_total_revenue FROM campaign_attributions GROUP BY touchpoint_type ORDER BY attributed_total_revenue DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "campaign_attributions"
+            ],
+            "token_reduction_pct": 94.6
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT touchpoint_type, COUNT(DISTINCT order_id) AS attributed_order_count, ROUND(SUM(attributed_revenue), 2) AS attributed_total_revenue FROM campaign_attributions GROUP BY touchpoint_type ORDER BY attributed_total_revenue DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.74
+          }
+        ]
+      }
+    },
+    {
+      "id": "bi20",
+      "domain": "bi_12",
+      "difficulty": "hard",
+      "question": "查询销量最高的前3个商品名称、所属商家名称和总销量",
+      "arm_a": {
+        "prompt_tokens": 2573,
+        "sql": "SELECT \n  p.product_name, \n  m.merchant_name, \n  SUM(oi.quantity) AS total_sales\nFROM \n  order_items oi\nJOIN \n  products p ON oi.product_id = p.product_id\nJOIN \n  merchants m ON p.merchant_id = m.merchant_id\nGROUP BY \n  p.product_id, p.product_name, m.merchant_name\nORDER BY \n  total_sales DESC\nLIMIT 3;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 829,
+        "linked_tables": [
+          "products",
+          "order_items",
+          "merchants",
+          "categories"
+        ],
+        "sql": "SELECT p.product_name, m.merchant_name, SUM(oi.quantity) AS total_sales FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN merchants m ON p.merchant_id = m.merchant_id GROUP BY p.product_id, m.merchant_id ORDER BY total_sales DESC LIMIT 3;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT p.product_name, m.merchant_name, SUM(oi.quantity) AS total_sales FROM order_items AS oi JOIN products AS p ON oi.product_id = p.product_id JOIN merchants AS m ON p.merchant_id = m.merchant_id GROUP BY p.product_id, m.merchant_id ORDER BY total_sales DESC LIMIT 3",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "products",
+              "order_items",
+              "merchants",
+              "categories"
+            ],
+            "token_reduction_pct": 81.0
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT p.product_name, m.merchant_name, SUM(oi.quantity) AS total_sales FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN merchants m ON p.merchant_id = m.merchant_id GROUP BY p.product_id, m.merchant_id ORDER BY total_sales DESC LIMIT 3;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": false,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.74
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk01",
+      "domain": "spider_sakila_16",
+      "difficulty": "hard",
+      "question": "List total payment amount by customer country, ordered by total amount descending",
+      "arm_a": {
+        "prompt_tokens": 2571,
+        "sql": "SELECT \n  country.country AS country_name,\n  SUM(payment.amount) AS total_payment_amount\nFROM \n  payment\nJOIN \n  customer ON payment.customer_id = customer.customer_id\nJOIN \n  address ON customer.address_id = address.address_id\nJOIN \n  city ON address.city_id = city.city_id\nJOIN \n  country ON city.country_id = country.country_id\nGROUP BY \n  country.country\nORDER BY \n  total_payment_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 964,
+        "linked_tables": [
+          "payment",
+          "country",
+          "customer",
+          "city",
+          "orders",
+          "payments",
+          "address"
+        ],
+        "sql": "SELECT c.country, ROUND(SUM(p.amount), 2) AS total_payment_amount \nFROM payment p \nJOIN customer cu ON p.customer_id = cu.customer_id \nJOIN address a ON cu.address_id = a.address_id \nJOIN city ci ON a.city_id = ci.city_id \nJOIN country c ON ci.country_id = c.country_id \nGROUP BY c.country \nORDER BY total_payment_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.country, ROUND(SUM(p.amount), 2) AS total_payment_amount FROM payment AS p JOIN customer AS cu ON p.customer_id = cu.customer_id JOIN address AS a ON cu.address_id = a.address_id JOIN city AS ci ON a.city_id = ci.city_id JOIN country AS c ON ci.country_id = c.country_id GROUP BY c.country ORDER BY total_payment_amount DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "payment",
+              "country",
+              "customer",
+              "city",
+              "orders",
+              "payments",
+              "address"
+            ],
+            "token_reduction_pct": 75.8
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.country, ROUND(SUM(p.amount), 2) AS total_payment_amount \nFROM payment p \nJOIN customer cu ON p.customer_id = cu.customer_id \nJOIN address a ON cu.address_id = a.address_id \nJOIN city ci ON a.city_id = ci.city_id \nJOIN country c ON ci.country_id = c.country_id \nGROUP BY c.country \nORDER BY total_payment_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.74
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk02",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "Count the number of rentals per film title, ordered by rental count descending",
+      "arm_a": {
+        "prompt_tokens": 2572,
+        "sql": "SELECT f.title, COUNT(*) AS rental_count\nFROM film f\nJOIN inventory i ON f.film_id = i.film_id\nJOIN rental r ON i.inventory_id = r.inventory_id\nGROUP BY f.title\nORDER BY rental_count DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 807,
+        "linked_tables": [
+          "film",
+          "film_text",
+          "rental",
+          "film_category",
+          "film_actor",
+          "payment",
+          "inventory"
+        ],
+        "sql": "SELECT ft.title, COUNT(*) AS rental_count \nFROM rental r \nJOIN inventory i ON r.inventory_id = i.inventory_id \nJOIN film f ON i.film_id = f.film_id \nJOIN film_text ft ON f.film_id = ft.film_id \nGROUP BY ft.title \nORDER BY rental_count DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT ft.title, COUNT(*) AS rental_count FROM rental AS r JOIN inventory AS i ON r.inventory_id = i.inventory_id JOIN film AS f ON i.film_id = f.film_id JOIN film_text AS ft ON f.film_id = ft.film_id GROUP BY ft.title ORDER BY rental_count DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "film",
+              "film_text",
+              "rental",
+              "film_category",
+              "film_actor",
+              "payment",
+              "inventory"
+            ],
+            "token_reduction_pct": 82.22
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT ft.title, COUNT(*) AS rental_count \nFROM rental r \nJOIN inventory i ON r.inventory_id = i.inventory_id \nJOIN film f ON i.film_id = f.film_id \nJOIN film_text ft ON f.film_id = ft.film_id \nGROUP BY ft.title \nORDER BY rental_count DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.72
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk03",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "Count the number of films in each film category name, ordered by film count descending",
+      "arm_a": {
+        "prompt_tokens": 2574,
+        "sql": "SELECT c.category_name, COUNT(*) AS film_count\nFROM film_category fc\nJOIN category c ON fc.category_id = c.category_id\nGROUP BY c.category_name\nORDER BY film_count DESC;",
+        "ex": false,
+        "error": "(sqlite3.OperationalError) no such column: c.category_name\n[SQL: SELECT c.category_name, COUNT(*) AS film_count\nFROM film_category fc\nJOIN category c ON fc.category_id = c.category_id\nGROUP BY c.category_name\nORDER BY film_count DESC;]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+      },
+      "arm_b": {
+        "prompt_tokens": 636,
+        "linked_tables": [
+          "film_category",
+          "category",
+          "film_actor",
+          "film_text",
+          "film",
+          "inventory"
+        ],
+        "sql": "SELECT c.name AS category_name, COUNT(DISTINCT fc.film_id) AS film_count \nFROM film_category fc \nJOIN category c ON fc.category_id = c.category_id \nGROUP BY c.name \nORDER BY film_count DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.name AS category_name, COUNT(DISTINCT fc.film_id) AS film_count FROM film_category AS fc JOIN category AS c ON fc.category_id = c.category_id GROUP BY c.name ORDER BY film_count DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "film_category",
+              "category",
+              "film_actor",
+              "film_text",
+              "film",
+              "inventory"
+            ],
+            "token_reduction_pct": 88.18
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.name AS category_name, COUNT(DISTINCT fc.film_id) AS film_count \nFROM film_category fc \nJOIN category c ON fc.category_id = c.category_id \nGROUP BY c.name \nORDER BY film_count DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.71
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk04",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "List each actor full name (first_name and last_name) and how many films they appeared in, ordered by film count descending",
+      "arm_a": {
+        "prompt_tokens": 2583,
+        "sql": "SELECT a.first_name || ' ' || a.last_name AS full_name, COUNT(DISTINCT fa.film_id) AS film_count\nFROM actor a\nJOIN film_actor fa ON a.actor_id = fa.actor_id\nGROUP BY a.actor_id\nORDER BY film_count DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 944,
+        "linked_tables": [
+          "actor",
+          "customer",
+          "staff",
+          "film_actor",
+          "orders",
+          "film_category",
+          "film"
+        ],
+        "sql": "SELECT a.first_name || ' ' || a.last_name AS full_name, COUNT(DISTINCT fa.film_id) AS film_count \nFROM actor a \nJOIN film_actor fa ON a.actor_id = fa.actor_id \nGROUP BY a.actor_id \nORDER BY film_count DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT a.first_name || ' ' || a.last_name AS full_name, COUNT(DISTINCT fa.film_id) AS film_count FROM actor AS a JOIN film_actor AS fa ON a.actor_id = fa.actor_id GROUP BY a.actor_id ORDER BY film_count DESC LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "actor",
+              "customer",
+              "staff",
+              "film_actor",
+              "orders",
+              "film_category",
+              "film"
+            ],
+            "token_reduction_pct": 77.48
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT a.first_name || ' ' || a.last_name AS full_name, COUNT(DISTINCT fa.film_id) AS film_count \nFROM actor a \nJOIN film_actor fa ON a.actor_id = fa.actor_id \nGROUP BY a.actor_id \nORDER BY film_count DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk05",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "Calculate total payment revenue processed by each staff member first_name and store_id",
+      "arm_a": {
+        "prompt_tokens": 2572,
+        "sql": "SELECT \n  p.staff_id, \n  s.first_name, \n  s.store_id, \n  SUM(p.amount) AS total_payment_revenue\nFROM \n  payment p\nJOIN \n  staff s ON p.staff_id = s.staff_id\nGROUP BY \n  p.staff_id, \n  s.first_name, \n  s.store_id;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 712,
+        "linked_tables": [
+          "staff",
+          "customer",
+          "store",
+          "payment",
+          "actor",
+          "inventory"
+        ],
+        "sql": "SELECT s.first_name, s.store_id, SUM(p.amount) AS total_payment_revenue\nFROM staff s\nJOIN payment p ON s.staff_id = p.staff_id\nGROUP BY s.staff_id, s.store_id\nORDER BY total_payment_revenue DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT s.first_name, s.store_id, SUM(p.amount) AS total_payment_revenue FROM staff AS s JOIN payment AS p ON s.staff_id = p.staff_id GROUP BY s.staff_id, s.store_id ORDER BY total_payment_revenue DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "staff",
+              "customer",
+              "store",
+              "payment",
+              "actor",
+              "inventory"
+            ],
+            "token_reduction_pct": 85.43
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT s.first_name, s.store_id, SUM(p.amount) AS total_payment_revenue\nFROM staff s\nJOIN payment p ON s.staff_id = p.staff_id\nGROUP BY s.staff_id, s.store_id\nORDER BY total_payment_revenue DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 2,
+            "elapsed_ms": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk06",
+      "domain": "spider_sakila_16",
+      "difficulty": "easy",
+      "question": "List each film title and its spoken language name ordered by film_id",
+      "arm_a": {
+        "prompt_tokens": 2571,
+        "sql": "SELECT film.title, language.name\nFROM film\nJOIN language ON film.language_id = language.language_id\nORDER BY film.film_id;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 524,
+        "linked_tables": [
+          "film_text",
+          "film",
+          "film_category",
+          "film_actor",
+          "language",
+          "inventory"
+        ],
+        "sql": "SELECT film.title, language.name FROM film JOIN language ON film.language_id = language.language_id ORDER BY film.film_id;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT film.title, language.name FROM film JOIN language ON film.language_id = language.language_id ORDER BY film.film_id LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "film_text",
+              "film",
+              "film_category",
+              "film_actor",
+              "language",
+              "inventory"
+            ],
+            "token_reduction_pct": 88.18
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT film.title, language.name FROM film JOIN language ON film.language_id = language.language_id ORDER BY film.film_id;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.52
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk07",
+      "domain": "spider_sakila_16",
+      "difficulty": "hard",
+      "question": "Show each customer first_name, total rentals, and total payment amount, ordered by total payment descending",
+      "arm_a": {
+        "prompt_tokens": 2577,
+        "sql": "SELECT \n  c.first_name, \n  COUNT(r.rental_id) AS total_rentals, \n  SUM(p.amount) AS total_payment_amount\nFROM \n  customer c\nJOIN \n  rental r ON c.customer_id = r.customer_id\nJOIN \n  payment p ON r.rental_id = p.rental_id\nGROUP BY \n  c.customer_id\nORDER BY \n  total_payment_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 960,
+        "linked_tables": [
+          "payment",
+          "customer",
+          "actor",
+          "staff",
+          "payments",
+          "orders"
+        ],
+        "sql": "SELECT c.first_name, COUNT(r.rental_id) AS total_rentals, ROUND(SUM(p.amount), 2) AS total_payment_amount \nFROM customer c \nJOIN payment p ON c.customer_id = p.customer_id \nJOIN rental r ON p.rental_id = r.rental_id \nGROUP BY c.customer_id \nORDER BY total_payment_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.first_name, COUNT(r.rental_id) AS total_rentals, ROUND(SUM(p.amount), 2) AS total_payment_amount FROM customer AS c JOIN payment AS p ON c.customer_id = p.customer_id JOIN rental AS r ON p.rental_id = r.rental_id GROUP BY c.customer_id ORDER BY total_payment_amount DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "payment",
+              "customer",
+              "actor",
+              "staff",
+              "payments"
+            ],
+            "token_reduction_pct": 83.72
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.first_name, COUNT(r.rental_id) AS total_rentals, ROUND(SUM(p.amount), 2) AS total_payment_amount \nFROM customer c \nJOIN payment p ON c.customer_id = p.customer_id \nJOIN rental r ON p.rental_id = r.rental_id \nGROUP BY c.customer_id \nORDER BY total_payment_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 4,
+            "elapsed_ms": 0.79
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk08",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "Count active customers (active = 1) per store_id and store city",
+      "arm_a": {
+        "prompt_tokens": 2573,
+        "sql": "SELECT \n  store.store_id, \n  city.city AS store_city, \n  COUNT(customer.customer_id) AS active_customers_count\nFROM \n  customer\nJOIN \n  store ON customer.store_id = store.store_id\nJOIN \n  address ON customer.address_id = address.address_id\nJOIN \n  city ON address.city_id = city.city_id\nWHERE \n  customer.active = 1\nGROUP BY \n  store.store_id, \n  city.city;",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 705,
+        "linked_tables": [
+          "store",
+          "customer",
+          "staff",
+          "inventory",
+          "city",
+          "address"
+        ],
+        "sql": "SELECT \n  s.store_id, \n  c.city, \n  COUNT(c.customer_id) AS active_customers \nFROM \n  customer c \nJOIN \n  store s ON c.store_id = s.store_id \nJOIN \n  address a ON c.address_id = a.address_id \nJOIN \n  city cty ON a.city_id = cty.city_id \nWHERE \n  c.active = 1 \nGROUP BY \n  s.store_id, \n  cty.city;",
+        "ex": false,
+        "error": "(sqlite3.OperationalError) no such column: c.city\n[SQL: SELECT \n  s.store_id, \n  c.city, \n  COUNT(c.customer_id) AS active_customers \nFROM \n  customer c \nJOIN \n  store s ON c.store_id = s.store_id \nJOIN \n  address a ON c.address_id = a.address_id \nJOIN \n  city cty ON a.city_id = cty.city_id \nWHERE \n  c.active = 1 \nGROUP BY \n  s.store_id, \n  cty.city;]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 1,
+        "safe_sql": "SELECT s.store_id, cty.city, COUNT(c.customer_id) AS active_customers FROM customer AS c JOIN store AS s ON c.store_id = s.store_id JOIN address AS a ON c.address_id = a.address_id JOIN city AS cty ON a.city_id = cty.city_id WHERE c.active = 1 GROUP BY s.store_id, cty.city LIMIT 200",
+        "ex": true,
+        "error_category": "missing_column",
+        "error_hash": "2acf5271b47d78b2",
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "store",
+              "customer",
+              "staff",
+              "inventory",
+              "city",
+              "address"
+            ],
+            "token_reduction_pct": 86.79
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT \n  s.store_id, \n  c.city, \n  COUNT(c.customer_id) AS active_customers \nFROM \n  customer c \nJOIN \n  store s ON c.store_id = s.store_id \nJOIN \n  address a ON c.address_id = a.address_id \nJOIN \n  city cty ON a.city_id = cty.city_id \nWHERE \n  c.active = 1 \nGROUP BY \n  s.store_id, \n  cty.city;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": false,
+            "error": "(sqlite3.OperationalError) no such column: c.city\n[SQL: SELECT s.store_id, c.city, COUNT(c.customer_id) AS active_customers FROM customer AS c JOIN store AS s ON c.store_id = s.store_id JOIN address AS a ON c.address_id = a.address_id JOIN city AS cty ON a.city_id = cty.city_id WHERE c.active = 1 GROUP BY s.store_id, cty.city LIMIT 200]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+          },
+          {
+            "node": "parse_error",
+            "category": "missing_column",
+            "error_hash": "2acf5271b47d78b2",
+            "action": "route_to_repair"
+          },
+          {
+            "node": "repair_sql",
+            "retry_count": 1,
+            "repaired_sql": "SELECT \n  s.store_id, \n  cty.city, \n  COUNT(c.customer_id) AS active_customers \nFROM \n  customer c \nJOIN \n  store s ON c.store_id = s.store_id \nJOIN \n  address a ON c.address_id = a.address_id \nJOIN \n  city cty ON a.city_id = cty.city_id \nWHERE \n  c.active = 1 \nGROUP BY \n  s.store_id, \n  cty.city;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 2,
+            "elapsed_ms": 0.82
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk09",
+      "domain": "spider_sakila_16",
+      "difficulty": "medium",
+      "question": "Find average film replacement_cost per film category name, ordered by average cost descending",
+      "arm_a": {
+        "prompt_tokens": 2573,
+        "sql": "SELECT \n  c.category_name, \n  AVG(f.replacement_cost) AS avg_replacement_cost\nFROM \n  film f\nJOIN \n  film_category fc ON f.film_id = fc.film_id\nJOIN \n  category c ON fc.category_id = c.category_id\nGROUP BY \n  c.category_name\nORDER BY \n  avg_replacement_cost DESC;",
+        "ex": false,
+        "error": "(sqlite3.OperationalError) no such column: c.category_name\n[SQL: SELECT \n  c.category_name, \n  AVG(f.replacement_cost) AS avg_replacement_cost\nFROM \n  film f\nJOIN \n  film_category fc ON f.film_id = fc.film_id\nJOIN \n  category c ON fc.category_id = c.category_id\nGROUP BY \n  c.category_name\nORDER BY \n  avg_replacement_cost DESC;]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+      },
+      "arm_b": {
+        "prompt_tokens": 751,
+        "linked_tables": [
+          "film",
+          "film_category",
+          "category",
+          "film_actor",
+          "film_text",
+          "products"
+        ],
+        "sql": "SELECT c.name AS category_name, ROUND(AVG(f.replacement_cost), 2) AS avg_replacement_cost\nFROM film f\nJOIN film_category fc ON f.film_id = fc.film_id\nJOIN category c ON fc.category_id = c.category_id\nGROUP BY c.name\nORDER BY avg_replacement_cost DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.name AS category_name, ROUND(AVG(f.replacement_cost), 2) AS avg_replacement_cost FROM film AS f JOIN film_category AS fc ON f.film_id = fc.film_id JOIN category AS c ON fc.category_id = c.category_id GROUP BY c.name ORDER BY avg_replacement_cost DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "film",
+              "film_category",
+              "category",
+              "film_actor",
+              "film_text",
+              "products"
+            ],
+            "token_reduction_pct": 84.69
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.name AS category_name, ROUND(AVG(f.replacement_cost), 2) AS avg_replacement_cost\nFROM film f\nJOIN film_category fc ON f.film_id = fc.film_id\nJOIN category c ON fc.category_id = c.category_id\nGROUP BY c.name\nORDER BY avg_replacement_cost DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.77
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk10",
+      "domain": "spider_sakila_16",
+      "difficulty": "hard",
+      "question": "List total payment amount collected per store city, ordered by total amount descending",
+      "arm_a": {
+        "prompt_tokens": 2572,
+        "sql": "SELECT \n  city.city AS city_name,\n  SUM(p.amount) AS total_payment_amount\nFROM \n  payment p\nJOIN \n  customer c ON p.customer_id = c.customer_id\nJOIN \n  address a ON c.address_id = a.address_id\nJOIN \n  city ON a.city_id = city.city_id\nGROUP BY \n  city.city\nORDER BY \n  total_payment_amount DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 955,
+        "linked_tables": [
+          "payment",
+          "city",
+          "store",
+          "payments",
+          "inventory",
+          "orders",
+          "address"
+        ],
+        "sql": "SELECT c.city, SUM(p.amount) AS total_payment_amount FROM payment p JOIN rental r ON p.rental_id = r.rental_id JOIN inventory i ON r.inventory_id = i.inventory_id JOIN store s ON i.store_id = s.store_id JOIN address a ON s.address_id = a.address_id JOIN city c ON a.city_id = c.city_id GROUP BY c.city ORDER BY total_payment_amount DESC;",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT c.city, SUM(p.amount) AS total_payment_amount FROM payment AS p JOIN rental AS r ON p.rental_id = r.rental_id JOIN inventory AS i ON r.inventory_id = i.inventory_id JOIN store AS s ON i.store_id = s.store_id JOIN address AS a ON s.address_id = a.address_id JOIN city AS c ON a.city_id = c.city_id GROUP BY c.city ORDER BY total_payment_amount DESC LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "payment",
+              "city",
+              "store",
+              "payments",
+              "inventory",
+              "orders",
+              "address"
+            ],
+            "token_reduction_pct": 76.05
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT c.city, SUM(p.amount) AS total_payment_amount FROM payment p JOIN rental r ON p.rental_id = r.rental_id JOIN inventory i ON r.inventory_id = i.inventory_id JOIN store s ON i.store_id = s.store_id JOIN address a ON s.address_id = a.address_id JOIN city c ON a.city_id = c.city_id GROUP BY c.city ORDER BY total_payment_amount DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 2,
+            "elapsed_ms": 0.77
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk11",
+      "domain": "spider_sakila_16",
+      "difficulty": "hard",
+      "question": "Find films with rental_rate greater than the average rental_rate of all films, returning title and rental_rate",
+      "arm_a": {
+        "prompt_tokens": 2578,
+        "sql": "SELECT title, rental_rate\nFROM film\nWHERE rental_rate > (SELECT AVG(rental_rate) FROM film);",
+        "ex": true,
+        "error": null
+      },
+      "arm_b": {
+        "prompt_tokens": 1033,
+        "linked_tables": [
+          "film",
+          "rental",
+          "payment",
+          "orders",
+          "film_text",
+          "merchants",
+          "inventory"
+        ],
+        "sql": "SELECT title, rental_rate FROM film WHERE rental_rate > (SELECT AVG(rental_rate) FROM film);",
+        "ex": true,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT title, rental_rate FROM film WHERE rental_rate > (SELECT AVG(rental_rate) FROM film) LIMIT 200",
+        "ex": true,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "film",
+              "rental",
+              "payment",
+              "inventory"
+            ],
+            "token_reduction_pct": 87.76
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT title, rental_rate FROM film WHERE rental_rate > (SELECT AVG(rental_rate) FROM film);"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 2,
+            "elapsed_ms": 0.69
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk12",
+      "domain": "spider_sakila_16",
+      "difficulty": "hard",
+      "question": "Show each film category name and total payment revenue generated by rentals in that category",
+      "arm_a": {
+        "prompt_tokens": 2573,
+        "sql": "SELECT \n  c.category_name, \n  SUM(p.amount) AS total_payment_revenue\nFROM \n  film_category fc\nJOIN \n  film f ON fc.film_id = f.film_id\nJOIN \n  inventory i ON f.film_id = i.film_id\nJOIN \n  rental r ON i.inventory_id = r.inventory_id\nJOIN \n  payment p ON r.rental_id = p.rental_id\nJOIN \n  category c ON fc.category_id = c.category_id\nGROUP BY \n  c.category_name;",
+        "ex": false,
+        "error": "(sqlite3.OperationalError) no such column: c.category_name\n[SQL: SELECT \n  c.category_name, \n  SUM(p.amount) AS total_payment_revenue\nFROM \n  film_category fc\nJOIN \n  film f ON fc.film_id = f.film_id\nJOIN \n  inventory i ON f.film_id = i.film_id\nJOIN \n  rental r ON i.inventory_id = r.inventory_id\nJOIN \n  payment p ON r.rental_id = p.rental_id\nJOIN \n  category c ON fc.category_id = c.category_id\nGROUP BY \n  c.category_name;]\n(Background on this error at: https://sqlalche.me/e/20/e3q8)"
+      },
+      "arm_b": {
+        "prompt_tokens": 785,
+        "linked_tables": [
+          "category",
+          "film_category",
+          "payment",
+          "categories",
+          "film_actor",
+          "film_text",
+          "film"
+        ],
+        "sql": "SELECT cat.category_name, ROUND(SUM(p.amount), 2) AS total_revenue \nFROM film_category fc \nJOIN categories cat ON fc.category_id = cat.category_id \nJOIN payment p ON fc.film_id = p.rental_id \nGROUP BY cat.category_name \nORDER BY total_revenue DESC;",
+        "ex": false,
+        "error": null
+      },
+      "arm_c": {
+        "status": "succeeded",
+        "retry_count": 0,
+        "safe_sql": "SELECT cat.category_name, ROUND(SUM(p.amount), 2) AS total_revenue FROM film_category AS fc JOIN categories AS cat ON fc.category_id = cat.category_id JOIN payment AS p ON fc.film_id = p.rental_id GROUP BY cat.category_name ORDER BY total_revenue DESC LIMIT 200",
+        "ex": false,
+        "error_category": null,
+        "error_hash": null,
+        "trace": [
+          {
+            "node": "link_schema",
+            "linked_tables": [
+              "category",
+              "film_category",
+              "payment",
+              "categories",
+              "film_actor",
+              "film_text",
+              "film"
+            ],
+            "token_reduction_pct": 82.36
+          },
+          {
+            "node": "generate_sql",
+            "attempt": 0,
+            "sql": "SELECT cat.category_name, ROUND(SUM(p.amount), 2) AS total_revenue \nFROM film_category fc \nJOIN categories cat ON fc.category_id = cat.category_id \nJOIN payment p ON fc.film_id = p.rental_id \nGROUP BY cat.category_name \nORDER BY total_revenue DESC;"
+          },
+          {
+            "node": "validate_sql",
+            "ok": true,
+            "limit_injected": true,
+            "limit_clamped": false
+          },
+          {
+            "node": "execute_sql",
+            "ok": true,
+            "row_count": 3,
+            "elapsed_ms": 0.85
+          }
+        ]
+      }
+    }
+  ]
+}

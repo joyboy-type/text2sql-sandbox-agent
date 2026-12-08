@@ -1,0 +1,12 @@
+{
+  "host": "wp (Ubuntu 22.04, non-root Linux kernel namespace)",
+  "execution_mode": "linux_netns_sandbox",
+  "echarts_ok": true,
+  "chart_type": "bar",
+  "outbound_network_blocked": true,
+  "outbound_network_stderr_tail": "urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+  "infinite_loop_killed": true,
+  "infinite_loop_exit_code": -9,
+  "memory_bomb_blocked": true,
+  "memory_bomb_stderr_tail": "MemoryError"
+}

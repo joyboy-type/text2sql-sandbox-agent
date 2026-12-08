@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: text2sql_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-analytics_bi}
+      POSTGRES_USER: ${POSTGRES_USER:-analytics_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-analytics_admin_pwd}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-analytics_admin} -d ${POSTGRES_DB:-analytics_bi}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: text2sql_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: text2sql_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8002
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-analytics_bi}
+      POSTGRES_USER: ${POSTGRES_USER:-analytics_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-analytics_admin_pwd}
+      POSTGRES_RO_USER: ${POSTGRES_RO_USER:-text2sql_readonly}
+      POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD:-text2sql_ro_pwd}
+      REDIS_URL: redis://redis:6379/1
+      SQL_STATEMENT_TIMEOUT_MS: 10000
+    ports:
+      - "8002:8002"
+
+volumes:
+  pg_data:
+  redis_data:

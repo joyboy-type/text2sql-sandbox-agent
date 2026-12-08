@@ -1,0 +1,226 @@
+{
+  "dataset": "Spider official tables.json (sakila_1)",
+  "total_schema_tables": 16,
+  "total_queries": 10,
+  "exact_table_recall_count": 9,
+  "exact_table_recall_pct": 90.0,
+  "avg_table_recall_pct": 93.33,
+  "avg_full_ddl_tokens": 1279.0,
+  "avg_linked_ddl_tokens": 430.8,
+  "avg_token_reduction_pct": 66.32,
+  "details": [
+    {
+      "id": "sk01",
+      "question": "List total payment amount by customer city and country",
+      "gold_tables": [
+        "address",
+        "city",
+        "country",
+        "customer",
+        "payment"
+      ],
+      "linked_tables": [
+        "payment",
+        "city",
+        "country",
+        "customer",
+        "address"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 427,
+      "token_reduction_pct": 66.61
+    },
+    {
+      "id": "sk02",
+      "question": "Find top 10 films by total rental count and rental rate",
+      "gold_tables": [
+        "film",
+        "inventory",
+        "rental"
+      ],
+      "linked_tables": [
+        "film",
+        "rental",
+        "payment",
+        "inventory"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 445,
+      "token_reduction_pct": 65.21
+    },
+    {
+      "id": "sk03",
+      "question": "Count number of films in each film category",
+      "gold_tables": [
+        "category",
+        "film",
+        "film_category"
+      ],
+      "linked_tables": [
+        "film_category",
+        "category",
+        "film_actor",
+        "film_text",
+        "inventory",
+        "film"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 448,
+      "token_reduction_pct": 64.97
+    },
+    {
+      "id": "sk04",
+      "question": "Find actors who appeared in the most films",
+      "gold_tables": [
+        "actor",
+        "film",
+        "film_actor"
+      ],
+      "linked_tables": [
+        "actor"
+      ],
+      "table_recall": 0.3333,
+      "exact_table_recall": false,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 54,
+      "token_reduction_pct": 95.78
+    },
+    {
+      "id": "sk05",
+      "question": "Calculate total payment revenue processed by each staff member and store",
+      "gold_tables": [
+        "payment",
+        "staff",
+        "store"
+      ],
+      "linked_tables": [
+        "payment",
+        "store",
+        "staff",
+        "inventory",
+        "rental"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 501,
+      "token_reduction_pct": 60.83
+    },
+    {
+      "id": "sk06",
+      "question": "List all films and their spoken language name",
+      "gold_tables": [
+        "film",
+        "language"
+      ],
+      "linked_tables": [
+        "language",
+        "actor",
+        "film",
+        "category",
+        "staff",
+        "film_actor"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 454,
+      "token_reduction_pct": 64.5
+    },
+    {
+      "id": "sk07",
+      "question": "Show customer rental history with film title and return date",
+      "gold_tables": [
+        "customer",
+        "film",
+        "inventory",
+        "rental"
+      ],
+      "linked_tables": [
+        "rental",
+        "film_text",
+        "payment",
+        "film",
+        "customer",
+        "inventory"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 601,
+      "token_reduction_pct": 53.01
+    },
+    {
+      "id": "sk08",
+      "question": "Count active customers per store and store address",
+      "gold_tables": [
+        "address",
+        "customer",
+        "store"
+      ],
+      "linked_tables": [
+        "store",
+        "staff",
+        "customer",
+        "inventory",
+        "address"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 470,
+      "token_reduction_pct": 63.25
+    },
+    {
+      "id": "sk09",
+      "question": "Find average film replacement cost per category",
+      "gold_tables": [
+        "category",
+        "film",
+        "film_category"
+      ],
+      "linked_tables": [
+        "film_category",
+        "category",
+        "film",
+        "film_actor",
+        "film_text"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 369,
+      "token_reduction_pct": 71.15
+    },
+    {
+      "id": "sk10",
+      "question": "Show total payment amount collected per store city",
+      "gold_tables": [
+        "address",
+        "city",
+        "payment",
+        "staff",
+        "store"
+      ],
+      "linked_tables": [
+        "payment",
+        "city",
+        "store",
+        "address",
+        "inventory",
+        "staff"
+      ],
+      "table_recall": 1.0,
+      "exact_table_recall": true,
+      "full_ddl_tokens": 1279,
+      "linked_ddl_tokens": 539,
+      "token_reduction_pct": 57.86
+    }
+  ]
+}
