@@ -147,10 +147,7 @@ docker pull python:3.12-slim && .venv/bin/pytest -v
 │   └── api/routes/                # health / schema / query 路由
 ├── db/init/                       # PostgreSQL 12 表初始化与 text2sql_readonly 只读账号脚本
 ├── eval/                          # Schema Linking 与 E2E 评测脚本及 JSON 报告
-├── docs/
-│   ├── 项目理解与面试速通.md        # 逐模块原理、真实日志案例、控坑版简历 STAR 话术
-│   └── 核心代码走读清单.md          # 7 个最核心函数/类逐行走读指南（面试前 20 分钟速通）
-├── tests/                         # 39 项异步单元与集成测试
+├── tests/                         # 74 项异步单元与集成测试（含红队安全对抗）
 ├── Dockerfile
 └── docker-compose.yml
 ```
